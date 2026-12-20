@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Install dependencies
@@ -24,30 +24,40 @@ jobs:
         env:
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
         run: "npm run build"
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.SHIPDROP_S3_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.SHIPDROP_S3_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.SHIPDROP_S3_REGION }}
       - name: Deploy version and live site
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.SHIPDROP_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.SHIPDROP_S3_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ secrets.SHIPDROP_S3_REGION }}
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
           SHIPDROP_S3_ENDPOINT: ${{ secrets.SHIPDROP_S3_ENDPOINT }}
           SHIPDROP_S3_BUCKET: ${{ secrets.SHIPDROP_S3_BUCKET }}
         run: |
-          aws s3 sync "dist" "s3://$SHIPDROP_S3_BUCKET/sites/kardex-9d06fea/versions/v-${{ github.run_number }}-${{ github.sha }}/" --endpoint-url "$SHIPDROP_S3_ENDPOINT"
-          aws s3 sync "dist" "s3://$SHIPDROP_S3_BUCKET/sites/kardex-9d06fea/" --delete --exclude "versions/*" --exclude "previews/*" --exclude "_shipdrop.json" --endpoint-url "$SHIPDROP_S3_ENDPOINT"
+          ENDPOINT_ARGS=()
+          if [ -n "${SHIPDROP_S3_ENDPOINT:-}" ]; then ENDPOINT_ARGS=(--endpoint-url "$SHIPDROP_S3_ENDPOINT"); fi
+          if [ -z "${AWS_DEFAULT_REGION:-}" ] || [ "${AWS_DEFAULT_REGION:-}" = "auto" ]; then export AWS_DEFAULT_REGION=auto; fi
+          aws s3 sync "dist" "s3://$SHIPDROP_S3_BUCKET/sites/kardex-9d06fea/versions/v-${{ github.run_number }}-${{ github.sha }}/" "${ENDPOINT_ARGS[@]}"
+          aws s3 sync "dist" "s3://$SHIPDROP_S3_BUCKET/sites/kardex-9d06fea/" --delete --exclude "versions/*" --exclude "previews/*" --exclude "_shipdrop.json" "${ENDPOINT_ARGS[@]}"
       - name: Deploy preview
         if: github.event_name == 'pull_request'
         env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.SHIPDROP_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.SHIPDROP_S3_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ secrets.SHIPDROP_S3_REGION }}
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
           SHIPDROP_S3_ENDPOINT: ${{ secrets.SHIPDROP_S3_ENDPOINT }}
           SHIPDROP_S3_BUCKET: ${{ secrets.SHIPDROP_S3_BUCKET }}
         run: |
-          aws s3 sync "dist" "s3://$SHIPDROP_S3_BUCKET/sites/kardex-9d06fea/previews/pr-${{ github.event.pull_request.number }}/" --endpoint-url "$SHIPDROP_S3_ENDPOINT"
+          ENDPOINT_ARGS=()
+          if [ -n "${SHIPDROP_S3_ENDPOINT:-}" ]; then ENDPOINT_ARGS=(--endpoint-url "$SHIPDROP_S3_ENDPOINT"); fi
+          if [ -z "${AWS_DEFAULT_REGION:-}" ] || [ "${AWS_DEFAULT_REGION:-}" = "auto" ]; then export AWS_DEFAULT_REGION=auto; fi
+          aws s3 sync "dist" "s3://$SHIPDROP_S3_BUCKET/sites/kardex-9d06fea/previews/pr-${{ github.event.pull_request.number }}/" "${ENDPOINT_ARGS[@]}"
       - name: Comment preview URL on pull request
         if: github.event_name == 'pull_request'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const url = `https://shipdrop-delta.vercel.app/sites/kardex-9d06fea/previews/pr-${{ github.event.pull_request.number }}/`;
