@@ -21,6 +21,8 @@ jobs:
       - name: Install dependencies
         run: "npm install"
       - name: Build
+        env:
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
         run: "npm run build"
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -48,7 +50,7 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const url = `https://pub-72e439d0aedd4aa996c7cd1aa029947c.r2.dev/sites/kardex-9d06fea/previews/pr-${{ github.event.pull_request.number }}/`;
+            const url = `https://shipdrop-delta.vercel.app/sites/kardex-9d06fea/previews/pr-${{ github.event.pull_request.number }}/`;
             const marker = '<!-- shipdrop-preview -->';
             const body = `${marker}\n🚀 **ShipDrop preview:** ${url}`;
             const { data: comments } = await github.rest.issues.listComments({
