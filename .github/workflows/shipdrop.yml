@@ -34,21 +34,21 @@ jobs:
           SHIPDROP_S3_ENDPOINT: ${{ secrets.SHIPDROP_S3_ENDPOINT }}
           SHIPDROP_S3_BUCKET: ${{ secrets.SHIPDROP_S3_BUCKET }}
         run: |
-          aws s3 sync "dist" "s3://$SHIPDROP_S3_BUCKET/sites/kardex/versions/v-${{ github.run_number }}-${{ github.sha }}/" --endpoint-url "$SHIPDROP_S3_ENDPOINT"
-          aws s3 sync "dist" "s3://$SHIPDROP_S3_BUCKET/sites/kardex/" --delete --exclude "versions/*" --exclude "previews/*" --exclude "_shipdrop.json" --endpoint-url "$SHIPDROP_S3_ENDPOINT"
+          aws s3 sync "dist" "s3://$SHIPDROP_S3_BUCKET/sites/kardex-9d06fea/versions/v-${{ github.run_number }}-${{ github.sha }}/" --endpoint-url "$SHIPDROP_S3_ENDPOINT"
+          aws s3 sync "dist" "s3://$SHIPDROP_S3_BUCKET/sites/kardex-9d06fea/" --delete --exclude "versions/*" --exclude "previews/*" --exclude "_shipdrop.json" --endpoint-url "$SHIPDROP_S3_ENDPOINT"
       - name: Deploy preview
         if: github.event_name == 'pull_request'
         env:
           SHIPDROP_S3_ENDPOINT: ${{ secrets.SHIPDROP_S3_ENDPOINT }}
           SHIPDROP_S3_BUCKET: ${{ secrets.SHIPDROP_S3_BUCKET }}
         run: |
-          aws s3 sync "dist" "s3://$SHIPDROP_S3_BUCKET/sites/kardex/previews/pr-${{ github.event.pull_request.number }}/" --endpoint-url "$SHIPDROP_S3_ENDPOINT"
+          aws s3 sync "dist" "s3://$SHIPDROP_S3_BUCKET/sites/kardex-9d06fea/previews/pr-${{ github.event.pull_request.number }}/" --endpoint-url "$SHIPDROP_S3_ENDPOINT"
       - name: Comment preview URL on pull request
         if: github.event_name == 'pull_request'
         uses: actions/github-script@v7
         with:
           script: |
-            const url = `https://pub-72e439d0aedd4aa996c7cd1aa029947c.r2.dev/sites/kardex/previews/pr-${{ github.event.pull_request.number }}/`;
+            const url = `https://pub-72e439d0aedd4aa996c7cd1aa029947c.r2.dev/sites/kardex-9d06fea/previews/pr-${{ github.event.pull_request.number }}/`;
             const marker = '<!-- shipdrop-preview -->';
             const body = `${marker}\n🚀 **ShipDrop preview:** ${url}`;
             const { data: comments } = await github.rest.issues.listComments({
